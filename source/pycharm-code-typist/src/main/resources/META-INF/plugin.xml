@@ -1,0 +1,24 @@
+<idea-plugin>
+  <id>local.code.typist</id>
+  <name>Code Typist</name>
+  <vendor>Local</vendor>
+  <version>0.7.0</version>
+  <description>Restore missing code at the caret from a saved reference snapshot, one key press at a time. 实时跟踪文档变化，在当前光标处按键补回缺失代码，支持中文面板与原稿持久保存。</description>
+  <idea-version since-build="233" until-build="261.*"/>
+  <depends>com.intellij.modules.platform</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <postStartupActivity implementation="local.typist.TypistToolWindow$Startup"/>
+    <toolWindow id="代码补全" anchor="right" factoryClass="local.typist.TypistToolWindow"/>
+  </extensions>
+  <actions>
+    <action id="local.code.typist.Bind" class="local.typist.TypistToolWindow$BindAction" text="代码补全：跟踪当前文件并开始">
+      <keyboard-shortcut keymap="$default" first-keystroke="control alt COMMA"/>
+    </action>
+    <action id="local.code.typist.Toggle" class="local.typist.TypistToolWindow$ToggleAction" text="代码补全：开始或暂停">
+      <keyboard-shortcut keymap="$default" first-keystroke="control alt PERIOD"/>
+    </action>
+    <action id="local.code.typist.Restore" class="local.typist.TypistToolWindow$RestoreAction" text="代码补全：恢复完整原稿">
+      <keyboard-shortcut keymap="$default" first-keystroke="control alt SLASH"/>
+    </action>
+  </actions>
+</idea-plugin>

@@ -1,0 +1,683 @@
+{
+  "name": "code-typist",
+  "displayName": "代码补全助手 Code Typist",
+  "description": "保存参考原稿，在光标处按字母键逐字恢复删除的代码。",
+  "version": "0.4.0",
+  "publisher": "local-typist",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "scripts": {
+    "compile": "tsc -p .",
+    "test": "npm run compile && node --test out/test/tracker.test.js out/test/storage.test.js out/test/diagnostics.test.js",
+    "test:host": "npm run compile && node scripts/test-host.cjs",
+    "test:package": "npm run compile && node scripts/test-host.cjs --installed",
+    "vscode:prepublish": "npm run compile && node scripts/keybindings.cjs",
+    "package": "vsce package --allow-missing-repository --out dist/code-typist-0.4.0.vsix"
+  },
+  "contributes": {
+    "configuration": {
+      "title": "代码补全助手",
+      "properties": {
+        "codeTypist.autoJump": {
+          "type": "boolean",
+          "default": true,
+          "description": "光标处没有缺失代码时，自动跳到最近的缺失位置再补入。"
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "codeTypist.openLogs",
+        "title": "打开日志目录",
+        "category": "代码补全助手",
+        "icon": "$(output)"
+      },
+      {
+        "command": "codeTypist.exportDiagnostics",
+        "title": "导出诊断包",
+        "category": "代码补全助手",
+        "icon": "$(export)"
+      },
+      {
+        "command": "codeTypist.restore",
+        "title": "恢复完整原稿",
+        "category": "代码补全助手",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "codeTypist.show",
+        "title": "打开面板",
+        "category": "代码补全助手",
+        "icon": "$(keyboard)"
+      },
+      {
+        "command": "codeTypist.importOpen",
+        "title": "从已打开文件导入原稿",
+        "category": "代码补全助手",
+        "icon": "$(files)"
+      },
+      {
+        "command": "codeTypist.importDisk",
+        "title": "从磁盘文件导入原稿",
+        "category": "代码补全助手",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "codeTypist.start",
+        "title": "接管当前文件",
+        "category": "代码补全助手",
+        "icon": "$(debug-start)"
+      },
+      {
+        "command": "codeTypist.toggle",
+        "title": "开始 / 暂停",
+        "category": "代码补全助手",
+        "icon": "$(debug-pause)"
+      },
+      {
+        "command": "codeTypist.pause",
+        "title": "暂停接管",
+        "category": "代码补全助手",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "codeTypist.preview",
+        "title": "查看已保存原稿",
+        "category": "代码补全助手",
+        "icon": "$(preview)"
+      },
+      {
+        "command": "codeTypist.shortcuts",
+        "title": "自定义快捷键",
+        "category": "代码补全助手",
+        "icon": "$(settings-gear)"
+      },
+      {
+        "command": "codeTypist.openStorage",
+        "title": "打开原稿存储目录",
+        "category": "代码补全助手"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "code-typist",
+          "title": "代码补全助手",
+          "icon": "$(keyboard)"
+        }
+      ]
+    },
+    "views": {
+      "code-typist": [
+        {
+          "id": "codeTypist.panel",
+          "name": "代码补全助手",
+          "visibility": "visible"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "codeTypist.importOpen",
+          "when": "view == codeTypist.panel",
+          "group": "navigation"
+        },
+        {
+          "command": "codeTypist.toggle",
+          "when": "view == codeTypist.panel",
+          "group": "navigation"
+        },
+        {
+          "command": "codeTypist.shortcuts",
+          "when": "view == codeTypist.panel",
+          "group": "navigation"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "key": "ctrl+alt+h",
+        "command": "codeTypist.show"
+      },
+      {
+        "key": "ctrl+alt+,",
+        "command": "codeTypist.start",
+        "when": "editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "ctrl+alt+.",
+        "command": "codeTypist.toggle",
+        "when": "editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "ctrl+alt+/",
+        "command": "codeTypist.restore",
+        "when": "editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "escape",
+        "command": "codeTypist.pause",
+        "when": "codeTypist.active && editorTextFocus"
+      },
+      {
+        "key": "a",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+a",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "b",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+b",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "c",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+c",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "d",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+d",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "e",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+e",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "f",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+f",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "g",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+g",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "h",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+h",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "i",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+i",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "j",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+j",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "k",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+k",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "l",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+l",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "m",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+m",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "n",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+n",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "o",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+o",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "p",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+p",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "q",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+q",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "r",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+r",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "s",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+s",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "t",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+t",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "u",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+u",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "v",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+v",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "w",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+w",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "x",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+x",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "y",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+y",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "z",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+z",
+        "command": "codeTypist.step",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "space",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+space",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "enter",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+enter",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "tab",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+tab",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "0",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+0",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "1",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+1",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "2",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+2",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "3",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+3",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "4",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+4",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "5",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+5",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "6",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+6",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "7",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+7",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "8",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+8",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "9",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+9",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "`",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+`",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "-",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+-",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "=",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+=",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "[",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+[",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "]",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+]",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "\\",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+\\",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": ";",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+;",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "'",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+'",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": ",",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+,",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": ".",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+.",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "/",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      },
+      {
+        "key": "shift+/",
+        "command": "codeTypist.block",
+        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+      }
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "22.19.0",
+    "@types/vscode": "1.95.0",
+    "@vscode/vsce": "4.1.0",
+    "typescript": "5.9.3"
+  }
+}

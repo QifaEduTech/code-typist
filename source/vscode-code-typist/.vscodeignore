@@ -1,0 +1,13 @@
+node_modules/**
+src/**
+scripts/**
+test-work/**
+dist/**
+out/test/**
+out/**/*.map
+tsconfig.json
+package-lock.json
+.gitignore
+VALIDATION.md
+VALIDATION-*.md
+AGENTS.md

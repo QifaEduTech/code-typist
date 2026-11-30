@@ -1,0 +1,12 @@
+<idea-plugin>
+  <id>local.code.typist.threading.test</id>
+  <name>Code Typist Threading Tests</name>
+  <version>1.0.0</version>
+  <vendor>Local</vendor>
+  <idea-version since-build="233" until-build="261.*"/>
+  <depends>com.intellij.modules.platform</depends>
+  <depends>local.code.typist</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <appStarter id="code-typist-threading-test" implementation="local.typist.testing.ThreadingSmoke"/>
+  </extensions>
+</idea-plugin>

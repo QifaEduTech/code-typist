@@ -1,0 +1,11 @@
+# Build output and installed dependencies are never committed.
+node_modules/
+source/vscode-code-typist/out/
+source/vscode-code-typist/dist/
+source/vscode-code-typist/test-work/
+source/pycharm-code-typist/build/
+
+# Local noise
+*.log
+Thumbs.db
+.DS_Store
