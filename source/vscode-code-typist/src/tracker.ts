@@ -129,6 +129,13 @@ export class ReferenceTracker {
     return { documentOffset: caret, referenceOffset: start, content: this.source.slice(start, end) };
   }
 
+  gap(caret: number): string {
+    const plan = this.next(caret);
+    if (!plan) return '';
+    const stop = this.state.origins[caret] ?? this.source.length;
+    return this.source.slice(plan.referenceOffset, Math.min(stop, plan.referenceOffset + 32));
+  }
+
   uncertainAt(caret: number): boolean {
     const origins = this.state.origins;
     return caret < 0 || caret > origins.length ||
@@ -173,7 +180,9 @@ export class ReferenceTracker {
         const actual = this.next(offset);
         if (ordered.length !== 1 || length !== 0 || !actual ||
           actual.documentOffset !== planned.documentOffset || actual.referenceOffset !== planned.referenceOffset ||
-          actual.content !== planned.content || inserted !== planned.content) {
+          inserted !== planned.content ||
+          (actual.content !== inserted && (!/^\p{Script=Han}{1,16}$/u.test(inserted) ||
+            !this.gap(offset).startsWith(inserted)))) {
           throw new Error('Stale insertion plan');
         }
         added = Array.from({ length: inserted.length }, (_, i) => planned.referenceOffset + i);

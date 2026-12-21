@@ -124,12 +124,111 @@ public final class TypistToolWindow implements ToolWindowFactory, DumbAware {
         private int lastFailureCaret = -1;
         private Document lastFailureDocument;
         private final Map<Document, ReferenceTracker> trackers = Collections.synchronizedMap(new WeakHashMap<>());
+        private final java.util.Properties prefs = new java.util.Properties();
+        private Chinese.Word word;
+        private int typed, anchor;
+        private long stamp;
+        private com.intellij.openapi.editor.Inlay<?> inline;
+        private boolean enabled(String key) {
+            return Boolean.parseBoolean(prefs.getProperty(key, key.equals("candidates") ? "false" : "true"));
+        }
+        private void settings() {
+            halt("已暂停");
+            JPanel box = new JPanel(new GridLayout(0,1));
+            String[] keys = {"pinyin","smart","preview","candidates"};
+            String[] titles = {"模拟拼音输入","按词组输入","行内拼音预览","显示同音候选词"};
+            JCheckBox[] checks = new JCheckBox[keys.length];
+            for (int i=0; i<keys.length; i++) box.add(checks[i]=new JCheckBox(titles[i],enabled(keys[i])));
+            box.add(new JLabel("每行一个词，例如 重庆=chongqing"));
+            JTextArea area = new JTextArea(6,32);
+            prefs.stringPropertyNames().stream().filter(k->k.matches("\\p{IsHan}+")).sorted()
+                .forEach(k->area.append(k+"="+prefs.getProperty(k)+"\n"));
+            JPanel body = new JPanel(new BorderLayout());
+            body.add(box,BorderLayout.NORTH);
+            body.add(new JScrollPane(area),BorderLayout.CENTER);
+            if (JOptionPane.showConfirmDialog(panel,body,"中文输入设置",JOptionPane.OK_CANCEL_OPTION)
+                    != JOptionPane.OK_OPTION) return;
+            var next = new java.util.Properties();
+            for (int i=0; i<keys.length; i++) next.setProperty(keys[i],Boolean.toString(checks[i].isSelected()));
+            for (String line : area.getText().split("\\R")) {
+                if (line.isBlank()) continue;
+                if (!line.trim().matches("\\p{IsHan}{1,16}=[a-z]{1,96}")) {
+                    JOptionPane.showMessageDialog(panel,"格式错误，词库未保存："+line); return;
+                }
+                String[] entry=line.trim().split("=");
+                next.setProperty(entry[0],entry[1]);
+            }
+            try {
+                Files.createDirectories(snapshotPath.getParent());
+                try (var out=Files.newBufferedWriter(snapshotPath.resolveSibling("pinyin.properties"))) {
+                    next.store(out,"Code Typist");
+                }
+                prefs.clear(); prefs.putAll(next);
+            } catch(IOException ex) { setStatus("设置保存失败："+ex.getMessage()); }
+        }
+        private Popup candidates;
+        private void clearInline() {
+            if (candidates != null) { candidates.hide(); candidates=null; }
+            if (inline != null && inline.isValid()) Disposer.dispose(inline);
+            inline = null;
+        }
+        private void cancelWord() {
+            word = null;
+            typed = 0;
+            clearInline();
+        }
+        private void renderWord() {
+            clearInline();
+            boolean ready = typed == word.py().length();
+            String py = word.py().substring(0,typed);
+            String text = enabled("preview") ? py : "";
+            if (ready && enabled("candidates") && editor.getContentComponent().isShowing()) {
+                JComponent owner=editor.getContentComponent();
+                Point pos=editor.offsetToXY(anchor);
+                SwingUtilities.convertPointToScreen(pos,owner);
+                JLabel label=new JLabel(Chinese.choices(word,prefs));
+                label.setOpaque(true);
+                label.setBorder(BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(label.getForeground()),BorderFactory.createEmptyBorder(5,8,5,8)));
+                Rectangle screen=owner.getGraphicsConfiguration().getBounds();
+                Dimension size=label.getPreferredSize();
+                int x=Math.max(screen.x, Math.min(pos.x,screen.x+screen.width-size.width));
+                int y=pos.y+editor.getLineHeight()+2;
+                if (y+size.height>screen.y+screen.height) y=pos.y-size.height-2;
+                candidates=PopupFactory.getSharedInstance().getPopup(owner,label,x,y);
+                candidates.show();
+            }
+            status.setText("拼音 " + py + (ready ? "  按空格确认" : ""));
+            if (text.isEmpty()) return;
+            inline = editor.getInlayModel().addInlineElement(anchor,true,
+                new com.intellij.openapi.editor.EditorCustomElementRenderer() {
+                    private final Font font = editor.getColorsScheme().getFont(
+                        com.intellij.openapi.editor.colors.EditorFontType.PLAIN);
+                    @Override public int calcWidthInPixels(com.intellij.openapi.editor.Inlay inlay) {
+                        return Math.max(1,editor.getContentComponent().getFontMetrics(font).stringWidth(text)+2);
+                    }
+                    @Override public void paint(com.intellij.openapi.editor.Inlay inlay, Graphics g,
+                            Rectangle rect, com.intellij.openapi.editor.markup.TextAttributes attrs) {
+                        Graphics copy=g.create();
+                        try {
+                            copy.setFont(font);
+                            copy.setColor(editor.getColorsScheme().getDefaultForeground());
+                            copy.drawString(text,rect.x,rect.y+editor.getAscent());
+                            copy.drawLine(rect.x,rect.y+rect.height-2,rect.x+rect.width-2,rect.y+rect.height-2);
+                        } finally { copy.dispose(); }
+                    }
+                });
+        }
         private final Set<Integer> held = new HashSet<>();
         private final KeyEventDispatcher dispatcher = this::onKey;
         private final com.intellij.openapi.editor.event.CaretListener caretListener =
                 new com.intellij.openapi.editor.event.CaretListener() {
                     @Override
                     public void caretPositionChanged(@NotNull com.intellij.openapi.editor.event.CaretEvent event) {
+                        if (!closed && word != null && event.getEditor().getCaretModel().getOffset()!=anchor) {
+                            cancelWord();
+                            setStatus("已取消拼音");
+                        }
                         if (!closed) log.event("caret.changed", "state", diagnosticState());
                     }
                 };
@@ -182,6 +281,11 @@ public final class TypistToolWindow implements ToolWindowFactory, DumbAware {
                     });
                     return;
                 }
+                if (!ownEdit && running && event.getDocument()==document && (word != null ||
+                        (event.getNewLength()>0 && !com.intellij.openapi.command.undo.UndoManager.getInstance(project).isUndoInProgress()
+                        && !com.intellij.openapi.command.undo.UndoManager.getInstance(project).isRedoInProgress()))) {
+                    halt("检测到外部输入，已暂停。请检查内容并使用英文输入法");
+                }
                 if (!ownEdit) SwingUtilities.invokeLater(() -> {
                     if (!closed) refresh();
                 });
@@ -193,11 +297,16 @@ public final class TypistToolWindow implements ToolWindowFactory, DumbAware {
             snapshotPath = Path.of(PathManager.getConfigPath(), "code-typist",
                     project.getLocationHash(), "reference.txt");
             log = new DiagnosticLog(snapshotPath.getParent().resolve("diagnostics"));
-            log.event("session.start", "pluginVersion", "0.6.0",
+            log.event("session.start", "pluginVersion", "0.8.0",
                     "ide", com.intellij.openapi.application.ApplicationInfo.getInstance().getFullVersion(),
                     "build", com.intellij.openapi.application.ApplicationInfo.getInstance().getBuild().asString(),
                     "java", System.getProperty("java.version"), "os", System.getProperty("os.name"),
                     "project", DiagnosticLog.hash(project.getLocationHash()));
+            Path config = snapshotPath.resolveSibling("pinyin.properties");
+            if (Files.exists(config)) {
+                try (var in=Files.newBufferedReader(config)) { prefs.load(in); }
+                catch(IOException | IllegalArgumentException ex) { prefs.clear(); log.error("settings.read",ex); }
+            }
             JPanel controls = new JPanel(new GridLayout(0, 1, 0, 6));
             JButton importButton = new JButton("导入参考文件");
             JButton importOpenButton = new JButton("从已打开文件导入");
@@ -238,6 +347,9 @@ public final class TypistToolWindow implements ToolWindowFactory, DumbAware {
             controls.add(toggle);
             controls.add(stopButton);
             controls.add(restoreButton);
+            JButton chinese = new JButton("中文输入设置与词库");
+            chinese.addActionListener(e -> settings());
+            controls.add(chinese);
             controls.add(shortcutsButton);
             controls.add(logsButton);
             controls.add(exportButton);
@@ -509,7 +621,7 @@ public final class TypistToolWindow implements ToolWindowFactory, DumbAware {
             running = true;
             log.event("takeover.started", "state", diagnosticState());
             held.clear();
-            setStatus("正在接管输入");
+            setStatus("使用英文输入法，拼音完整后按空格确认");
             refresh();
             editor.getContentComponent().requestFocusInWindow();
         }
@@ -551,6 +663,16 @@ public final class TypistToolWindow implements ToolWindowFactory, DumbAware {
             if (event.getID() == KeyEvent.KEY_RELEASED) held.remove(key);
             if (key == KeyEvent.VK_CONTROL || key == KeyEvent.VK_ALT
                     || key == KeyEvent.VK_SHIFT || key == KeyEvent.VK_META) return false;
+            if (word != null && (key == KeyEvent.VK_BACK_SPACE ||
+                    (key==KeyEvent.VK_Z && (event.isControlDown() || event.isMetaDown())))) {
+                if (event.getID()==KeyEvent.KEY_PRESSED && held.add(key)) {
+                    WriteIntentReadAction.run((Runnable) () -> {
+                        if (key==KeyEvent.VK_Z || --typed==0) { cancelWord(); setStatus("已取消拼音"); }
+                        else renderWord();
+                    });
+                }
+                event.consume(); return true;
+            }
             if (event.isControlDown() || event.isAltDown() || event.isMetaDown()) return false;
             if (key == KeyEvent.VK_ESCAPE) {
                 halt("已暂停");
@@ -565,15 +687,20 @@ public final class TypistToolWindow implements ToolWindowFactory, DumbAware {
                     || key == KeyEvent.VK_ENTER;
             if (!blocked) return false;
             event.consume();
-            if (event.getID() == KeyEvent.KEY_PRESSED && held.add(key) && letter) {
-                advance();
+            if (event.getID() == KeyEvent.KEY_PRESSED && held.add(key)) {
+                if (letter) advance();
+                else if (key == KeyEvent.VK_SPACE && word != null) confirm();
             }
             return true;
         }
 
         private void advance() {
             // Raw keyboard dispatch can run without write intent on newer IDEs.
-            WriteIntentReadAction.run((Runnable) this::advanceWithWriteIntent);
+            WriteIntentReadAction.run((Runnable) () -> advanceWithWriteIntent(false));
+        }
+
+        private void confirm() {
+            WriteIntentReadAction.run((Runnable) () -> advanceWithWriteIntent(true));
         }
 
         private void restoreOriginal() {
@@ -630,25 +757,53 @@ public final class TypistToolWindow implements ToolWindowFactory, DumbAware {
             });
         }
 
-        private void advanceWithWriteIntent() {
+        private void advanceWithWriteIntent(boolean confirm) {
             if (!running || !valid()) return;
             ReferenceTracker tracker = trackers.get(document);
             int caret = editor.getCaretModel().getOffset();
             int target = caret;
-            if (tracker.next(caret) == null) {
+            if (confirm && word == null) return;
+            if (word != null) {
+                if (stamp!=document.getModificationStamp() || anchor!=caret) {
+                    halt("拼音位置变化，已暂停"); return;
+                }
+                if (!confirm) {
+                    typed=Math.min(typed+1,word.py().length());
+                    renderWord(); return;
+                }
+                if (typed<word.py().length()) return;
+            }
+            if (!tracker.uncertainAt(caret) && tracker.next(caret) == null) {
                 int jump = tracker.nearest(caret);
                 if (jump >= 0) target = jump;
             }
             final int at = target;
-            final ReferenceTracker.Plan plan = tracker.next(at);
+            ReferenceTracker.Plan first = tracker.next(at);
+            if (!confirm && first!=null && enabled("pinyin") && first.content().matches("\\p{IsHan}")) {
+                Chinese.Word match=Chinese.lookup(tracker.gap(at),prefs);
+                if (match!=null) {
+                    if (at!=caret) {
+                        editor.getCaretModel().moveToOffset(at);
+                        editor.getScrollingModel().scrollToCaret(ScrollType.RELATIVE);
+                    }
+                    anchor=at; stamp=document.getModificationStamp();
+                    word=match; typed=1;
+                    renderWord(); return;
+                }
+            }
+            final ReferenceTracker.Plan plan = confirm && first!=null
+                    ? new ReferenceTracker.Plan(at,first.referenceOffset(),word.text()) : first;
+            cancelWord();
             log.event("step.plan", "state", diagnosticState(), "mapping", tracker.diagnostic(at),
                     "jumped", at != caret,
                     "referenceOffset", plan == null ? -1 : plan.referenceOffset(),
                     "insertedLength", plan == null ? 0 : plan.content().length());
             if (plan == null) {
-                if (tracker.uncertainAt(at)) captureFailure(document, tracker, at);
-                setStatus(tracker.uncertainAt(at) ? "当前位置与原稿的对应关系不确定，未补入内容"
-                        : "当前位置没有缺失代码，仍在接管");
+                if (tracker.uncertainAt(at)) {
+                    captureFailure(document,tracker,at);
+                    halt("当前位置不确定，已暂停"); return;
+                }
+                setStatus("当前位置没有缺失代码，仍在接管");
                 return;
             }
             String before = document.getText();
@@ -685,6 +840,7 @@ public final class TypistToolWindow implements ToolWindowFactory, DumbAware {
 
         private void halt(String reason) {
             log.event("takeover.paused", "reason", reason, "wasRunning", running);
+            cancelWord();
             running = false;
             held.clear();
             setStatus(reason);
@@ -724,6 +880,7 @@ public final class TypistToolWindow implements ToolWindowFactory, DumbAware {
         private void close() {
             if (closed) return;
             closed = true;
+            cancelWord();
             running = false;
             detach();
             trackers.clear();
@@ -796,7 +953,7 @@ public final class TypistToolWindow implements ToolWindowFactory, DumbAware {
             Map<String, String> entries = new java.util.LinkedHashMap<>();
             entries.put("state.json", DiagnosticLog.json(diagnosticState()));
             entries.put("environment.json", DiagnosticLog.json(Map.of(
-                    "pluginVersion", "0.6.0",
+                    "pluginVersion", "0.8.0",
                     "ide", com.intellij.openapi.application.ApplicationInfo.getInstance().getFullVersion(),
                     "build", com.intellij.openapi.application.ApplicationInfo.getInstance().getBuild().asString(),
                     "java", System.getProperty("java.version"), "os", System.getProperty("os.name"),

@@ -1,6 +1,6 @@
 param(
     [string]$IdeHome = "$PSScriptRoot\build\sdk\pycharm-2026.1.3",
-    [string]$PluginZip = "$PSScriptRoot\build\dist\CodeTypist-0.6.0.zip",
+    [string]$PluginZip = "$PSScriptRoot\build\dist\CodeTypist-0.8.0.zip",
     [switch]$LegacyImportProbe
 )
 

@@ -1,248 +1,333 @@
 {
-    "package":  "CodeTypist-Share-2026-11-13",
-    "date":  "2026-12-01",
-    "pycharm":  "0.7.0",
-    "vscode":  "0.4.0",
-    "files":  [
-                  {
-                      "path":  "installers/code-typist-0.3.0.vsix",
-                      "bytes":  22414,
-                      "sha256":  "f1f93b0e6d00ffcac6e598b257c1ccd952345c9d0b255015015a5681b92ab907"
-                  },
-                  {
-                      "path":  "installers/code-typist-0.4.0.vsix",
-                      "bytes":  22884,
-                      "sha256":  "33f072f2b1b098e6b33121e41eb7a1908d3dddf5adaf46d16e733d66d2b4cc28"
-                  },
-                  {
-                      "path":  "installers/CodeTypist-0.6.0.zip",
-                      "bytes":  40789,
-                      "sha256":  "c4c48378c7c2633f3e4dae46954bdc3c1e419abee611ee94c87ebbacdf6b5d66"
-                  },
-                  {
-                      "path":  "installers/CodeTypist-0.7.0.zip",
-                      "bytes":  41047,
-                      "sha256":  "a6d4b609032668ab49b2a7592c9c1cd77c7730db84c97f5974f522e3ea163eb5"
-                  },
-                  {
-                      "path":  "source/pycharm-code-typist/AGENTS.md",
-                      "bytes":  855,
-                      "sha256":  "c3f00aca2be43b49e0c2ddb9b9820c17f4339e5ab23729eb9501e553ee60233a"
-                  },
-                  {
-                      "path":  "source/pycharm-code-typist/build.ps1",
-                      "bytes":  3008,
-                      "sha256":  "678996b1f6afa9852be1d1bf49cc4f8fa604f041770e33befd0a6fa9fd02fa5d"
-                  },
-                  {
-                      "path":  "source/pycharm-code-typist/README.md",
-                      "bytes":  12660,
-                      "sha256":  "e59626be28c506f612a40e9cfcb8e90f27996103f10cf92960994a09230b7be0"
-                  },
-                  {
-                      "path":  "source/pycharm-code-typist/src/integration/java/local/typist/testing/ThreadingSmoke.java",
-                      "bytes":  15980,
-                      "sha256":  "a57f541a94ad33d59cfbf1535ff9f880c541d66efd4869cc18e67eccbe75ae72"
-                  },
-                  {
-                      "path":  "source/pycharm-code-typist/src/integration/resources/META-INF/plugin.xml",
-                      "bytes":  482,
-                      "sha256":  "b3b3fb81396c1f542059157d9ffce429130f1e2b77c47b253163fd20252afa05"
-                  },
-                  {
-                      "path":  "source/pycharm-code-typist/src/main/java/local/typist/DiagnosticLog.java",
-                      "bytes":  7291,
-                      "sha256":  "5e0dd7b1094a52e161dac7396c4a712477976c32f3279c7d7033ae485bb8c493"
-                  },
-                  {
-                      "path":  "source/pycharm-code-typist/src/main/java/local/typist/ReferenceTracker.java",
-                      "bytes":  13131,
-                      "sha256":  "c111e54efb6d2f8f87fd730911066808ce41c24b493cd87c69f64e2d0d34c3e1"
-                  },
-                  {
-                      "path":  "source/pycharm-code-typist/src/main/java/local/typist/TypistToolWindow.java",
-                      "bytes":  41694,
-                      "sha256":  "03b7c2fe2a689f3ba1eb77640c62bc08c1fa94ff14e5268dcc93ded91dcc4108"
-                  },
-                  {
-                      "path":  "source/pycharm-code-typist/src/main/resources/META-INF/plugin.xml",
-                      "bytes":  1443,
-                      "sha256":  "65e67afe0d39ee08320f96bc9b411c0061925ed6ca8ac8ca32b964a25d6cc575"
-                  },
-                  {
-                      "path":  "source/pycharm-code-typist/src/test/java/local/typist/DiagnosticLogTest.java",
-                      "bytes":  2744,
-                      "sha256":  "6810ad9d0e3ab2b6b13ed732407779393f310419c3fea16b914dca7a17c2e57d"
-                  },
-                  {
-                      "path":  "source/pycharm-code-typist/src/test/java/local/typist/ReferenceTrackerTest.java",
-                      "bytes":  8106,
-                      "sha256":  "d3e1a25db60958aac591abe26f1af1424bef321ad2ec11cee10f4cda62d6bd7c"
-                  },
-                  {
-                      "path":  "source/pycharm-code-typist/test.ps1",
-                      "bytes":  916,
-                      "sha256":  "f4fc081e992b95fdb1b45c4ca4abecfa3160f7d336fef5da447cdf7c7c024b9f"
-                  },
-                  {
-                      "path":  "source/pycharm-code-typist/test-threading.ps1",
-                      "bytes":  3403,
-                      "sha256":  "d762cdd6c434fd3ab281da664398003e68c592e4733a2e472c0ac9f540bdef76"
-                  },
-                  {
-                      "path":  "source/pycharm-code-typist/VALIDATION-0.4.1.md",
-                      "bytes":  2060,
-                      "sha256":  "8f2b10904267bd56d0c1e394ab704fdaf8dc8ba2425e14b6744f3e954abad638"
-                  },
-                  {
-                      "path":  "source/pycharm-code-typist/VALIDATION-0.4.2.md",
-                      "bytes":  4250,
-                      "sha256":  "e65e262bd40f77f843d856241b5668ccaf15a6940825378555e1deb9ec6151ae"
-                  },
-                  {
-                      "path":  "source/pycharm-code-typist/VALIDATION-0.5.0.md",
-                      "bytes":  3421,
-                      "sha256":  "2f3a80c8cc33201736c84e3e5f3d82868403279ba5492838958aaa3a57b9793f"
-                  },
-                  {
-                      "path":  "source/pycharm-code-typist/VALIDATION-0.6.0.md",
-                      "bytes":  3635,
-                      "sha256":  "80720a171c998bb2c9207482a7a5c0cd9e69fa080deb555802804a7ee3fe2347"
-                  },
-                  {
-                      "path":  "source/pycharm-code-typist/VALIDATION-0.7.0.md",
-                      "bytes":  2143,
-                      "sha256":  "deb02b8f2db056e432199828fa8d0228c4ea9df6f42fc629847f5980506da2d4"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/.gitignore",
-                      "bytes":  36,
-                      "sha256":  "8d958bc8e7640c633fb29fcd3c300a5897257c70bd9244aa0ef7cc7c30c3478b"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/.vscodeignore",
-                      "bytes":  163,
-                      "sha256":  "543dacc6ae5d1d3026d7ad48ad5094d62c5be46a6da155067aa72d5d8f6bd41f"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/AGENTS.md",
-                      "bytes":  857,
-                      "sha256":  "0bc723059a07933d17f7fcdd88b8be10714bed703177420609faf0bf4933ce98"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/LICENSE",
-                      "bytes":  1081,
-                      "sha256":  "f0e3eaeda8663a7a74998d6499fb294bbb50956cd6a40d5916793b8c3a4ecab2"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/package.json",
-                      "bytes":  20250,
-                      "sha256":  "f2fd5476324eef70304b26b3a8686439785b0d9152ad90255a3fea511ccfb8ec"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/package-lock.json",
-                      "bytes":  65922,
-                      "sha256":  "91892a9b7214667bc7f6ce8ed63cedc942e85086ca177f5ba551d9c5f948879a"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/README.md",
-                      "bytes":  8836,
-                      "sha256":  "a50d68be13c6e1ebdfe4c960de2df6916a77f1a0111d1f1349e40a365f26a61c"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/scripts/keybindings.cjs",
-                      "bytes":  1220,
-                      "sha256":  "620ac70f733df8f4ce1558f3133a6f22969e4e3098764bffe3822dbe14f12348"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/scripts/test-host.cjs",
-                      "bytes":  4479,
-                      "sha256":  "016844c11c9e73cfd93f107f583c9dc3b77be630b6a26610fe794e545b173427"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/src/diagnostics.ts",
-                      "bytes":  3508,
-                      "sha256":  "6ceba4931864aa2a8794735dd3f05251ed63cd801c5e1bb939545f9b7af5a337"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/src/extension.ts",
-                      "bytes":  27289,
-                      "sha256":  "86708cef3ab93099c56cae5eef4f2e05f439ff8a2a70dc12e447a7e4f74435cc"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/src/storage.ts",
-                      "bytes":  3150,
-                      "sha256":  "5cc0ddbb709067d561a1aab28686279fcd003456b38472564594814ac7c24fb0"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/src/test/cdp.ts",
-                      "bytes":  1989,
-                      "sha256":  "78e13e569df7e92f08a28b981b1e94f885c47085783cd95fc68ffde2f272a4b5"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/src/test/diagnostics.test.ts",
-                      "bytes":  3299,
-                      "sha256":  "b1939bca382b32a8b8387b5c4ffc42800e3680965a9b00c9b7b924e36dd9a078"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/src/test/host.ts",
-                      "bytes":  19079,
-                      "sha256":  "6b5e0768bd66e955b5e19756b9ce9379cfadfb57aa6bf67d02bc8cc146f779ef"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/src/test/storage.test.ts",
-                      "bytes":  1936,
-                      "sha256":  "343da934d2493cec167cb52233fa685338130b7dae6446efe2a41cee9b8374ff"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/src/test/tracker.test.ts",
-                      "bytes":  7012,
-                      "sha256":  "ec24622c3f16af897155299e2a31efc54e2db2fd8bcc24a13d09721e1c3c434f"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/src/tracker.ts",
-                      "bytes":  9700,
-                      "sha256":  "5aaa937dd30e6908ee4cadd97aaec539d7e9b8ff0b146bf625f58d6b3c9e7a9b"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/tsconfig.json",
-                      "bytes":  251,
-                      "sha256":  "89cc1e80c7b7d3572591fd1dae2dfd239d8693fabdd3c9d711385b4cb8e9ea7b"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/VALIDATION.md",
-                      "bytes":  4453,
-                      "sha256":  "19164a1b748f703b95355d67ecc1e6bc35df2165c3f1a4022903c5a9049f178a"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/VALIDATION-0.2.0.md",
-                      "bytes":  3606,
-                      "sha256":  "f2f1c6834f3620e801adcbd0f59aa7449655656ac9f57b0c0786975ba721cfa4"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/VALIDATION-0.3.0.md",
-                      "bytes":  3655,
-                      "sha256":  "09b6723c1ead00e80bb891c67d7daddff223144436aa006e145ed8f60f98ce90"
-                  },
-                  {
-                      "path":  "source/vscode-code-typist/VALIDATION-0.4.0.md",
-                      "bytes":  1944,
-                      "sha256":  "3302fc99cdee29344d247d8a8717d4a2e165926c12bc5bb9951184b30cbe305e"
-                  },
-                  {
-                      "path":  "使用说明.md",
-                      "bytes":  8460,
-                      "sha256":  "bf3b12beec54f6f205b27a5bc5a28a25bec38550a1ae330753506d7b2ca57e9d"
-                  },
-                  {
-                      "path":  "使用说明.txt",
-                      "bytes":  8460,
-                      "sha256":  "bf3b12beec54f6f205b27a5bc5a28a25bec38550a1ae330753506d7b2ca57e9d"
-                  },
-                  {
-                      "path":  "源码构建说明.md",
-                      "bytes":  2874,
-                      "sha256":  "7cf9b0adb0c401a12872c5ca3d8d4ff9f9d257015ed9388a1a68f420734ca273"
-                  }
-              ]
+  "package": "CodeTypist-0.5.0-0.8.0",
+  "date": "2026-12-21",
+  "pycharm": "0.8.0",
+  "vscode": "0.5.0",
+  "files": [
+    {
+      "path": ".gitignore",
+      "bytes": 252,
+      "sha256": "3b412c59b11020fd0f94dc7a651c7e9d554acbdf60a820a29c2c97e21f276907"
+    },
+    {
+      "path": "README.md",
+      "bytes": 7140,
+      "sha256": "f843abbf6b4d2dd35507b28bdf230c356382a5d440049a53342cd5ff3d274be4"
+    },
+    {
+      "path": "installers/CodeTypist-0.6.0.zip",
+      "bytes": 40789,
+      "sha256": "c4c48378c7c2633f3e4dae46954bdc3c1e419abee611ee94c87ebbacdf6b5d66"
+    },
+    {
+      "path": "installers/CodeTypist-0.7.0.zip",
+      "bytes": 41047,
+      "sha256": "a6d4b609032668ab49b2a7592c9c1cd77c7730db84c97f5974f522e3ea163eb5"
+    },
+    {
+      "path": "installers/CodeTypist-0.8.0.zip",
+      "bytes": 636185,
+      "sha256": "9d94d28b51a9262485fda91cc12a04632105873c688a7552663c39bcb617a835"
+    },
+    {
+      "path": "installers/code-typist-0.3.0.vsix",
+      "bytes": 22414,
+      "sha256": "f1f93b0e6d00ffcac6e598b257c1ccd952345c9d0b255015015a5681b92ab907"
+    },
+    {
+      "path": "installers/code-typist-0.4.0.vsix",
+      "bytes": 22884,
+      "sha256": "33f072f2b1b098e6b33121e41eb7a1908d3dddf5adaf46d16e733d66d2b4cc28"
+    },
+    {
+      "path": "installers/code-typist-0.5.0.vsix",
+      "bytes": 622776,
+      "sha256": "30df6d1ea4bb4759a60bdc7052a315a681d424ab4218cd44d025bcfe6da12991"
+    },
+    {
+      "path": "source/pycharm-code-typist/AGENTS.md",
+      "bytes": 855,
+      "sha256": "c3f00aca2be43b49e0c2ddb9b9820c17f4339e5ab23729eb9501e553ee60233a"
+    },
+    {
+      "path": "source/pycharm-code-typist/README.md",
+      "bytes": 14508,
+      "sha256": "03986c8b07ac7dec4a854237ef0e4a60bae54608cfbf9afb89cb460e05a018bd"
+    },
+    {
+      "path": "source/pycharm-code-typist/VALIDATION-0.4.1.md",
+      "bytes": 2060,
+      "sha256": "8f2b10904267bd56d0c1e394ab704fdaf8dc8ba2425e14b6744f3e954abad638"
+    },
+    {
+      "path": "source/pycharm-code-typist/VALIDATION-0.4.2.md",
+      "bytes": 4250,
+      "sha256": "e65e262bd40f77f843d856241b5668ccaf15a6940825378555e1deb9ec6151ae"
+    },
+    {
+      "path": "source/pycharm-code-typist/VALIDATION-0.5.0.md",
+      "bytes": 3421,
+      "sha256": "2f3a80c8cc33201736c84e3e5f3d82868403279ba5492838958aaa3a57b9793f"
+    },
+    {
+      "path": "source/pycharm-code-typist/VALIDATION-0.6.0.md",
+      "bytes": 3635,
+      "sha256": "80720a171c998bb2c9207482a7a5c0cd9e69fa080deb555802804a7ee3fe2347"
+    },
+    {
+      "path": "source/pycharm-code-typist/VALIDATION-0.7.0.md",
+      "bytes": 2143,
+      "sha256": "deb02b8f2db056e432199828fa8d0228c4ea9df6f42fc629847f5980506da2d4"
+    },
+    {
+      "path": "source/pycharm-code-typist/VALIDATION-0.8.0.md",
+      "bytes": 2281,
+      "sha256": "d487d12b0fcd76a81085c51b1f4a04fde40759265410ceb07ae2a4acbd4178ec"
+    },
+    {
+      "path": "source/pycharm-code-typist/build.ps1",
+      "bytes": 3008,
+      "sha256": "678996b1f6afa9852be1d1bf49cc4f8fa604f041770e33befd0a6fa9fd02fa5d"
+    },
+    {
+      "path": "source/pycharm-code-typist/src/integration/java/local/typist/testing/ThreadingSmoke.java",
+      "bytes": 17095,
+      "sha256": "e730215373dd8f21975b1500ce149b905a12f4470d14acd65afab4487ba2164b"
+    },
+    {
+      "path": "source/pycharm-code-typist/src/integration/resources/META-INF/plugin.xml",
+      "bytes": 482,
+      "sha256": "b3b3fb81396c1f542059157d9ffce429130f1e2b77c47b253163fd20252afa05"
+    },
+    {
+      "path": "source/pycharm-code-typist/src/main/java/local/typist/Chinese.java",
+      "bytes": 2089,
+      "sha256": "69f426b713280abfd2288c5884513d9e9af2664b76187238e1d8230f1cce03c7"
+    },
+    {
+      "path": "source/pycharm-code-typist/src/main/java/local/typist/DiagnosticLog.java",
+      "bytes": 7291,
+      "sha256": "5e0dd7b1094a52e161dac7396c4a712477976c32f3279c7d7033ae485bb8c493"
+    },
+    {
+      "path": "source/pycharm-code-typist/src/main/java/local/typist/ReferenceTracker.java",
+      "bytes": 13681,
+      "sha256": "163a940a890b20c156160553170f00571e850ff36e8283c1392c27baf3fb4e2a"
+    },
+    {
+      "path": "source/pycharm-code-typist/src/main/java/local/typist/TypistToolWindow.java",
+      "bytes": 50670,
+      "sha256": "fab4289c078e483c857713f06c553118a8bb3bafac090a9d81ef8997dd9c088e"
+    },
+    {
+      "path": "source/pycharm-code-typist/src/main/resources/META-INF/plugin.xml",
+      "bytes": 1443,
+      "sha256": "f26ed10aeaf34ad8f51bdaca6baf2080c899322158a682405a7a0ccf4e06696e"
+    },
+    {
+      "path": "source/pycharm-code-typist/src/main/resources/META-INF/typist/NOTICE.txt",
+      "bytes": 3399,
+      "sha256": "5119360bb940ea99332c921e30d8d2feb91d50f0d4b424f42139f0d5e22ddd91"
+    },
+    {
+      "path": "source/pycharm-code-typist/src/main/resources/META-INF/typist/pinyin.txt",
+      "bytes": 1310447,
+      "sha256": "d9365fb5ceb85d2a8a5d6c95d49f5274568c13332b5b00f870a93e2d69027a61"
+    },
+    {
+      "path": "source/pycharm-code-typist/src/test/java/local/typist/ChineseTest.java",
+      "bytes": 1442,
+      "sha256": "e3a8ed88aed6647435195411f7efff0d25f94fea4294329d7048c6830b1ec7bc"
+    },
+    {
+      "path": "source/pycharm-code-typist/src/test/java/local/typist/DiagnosticLogTest.java",
+      "bytes": 2744,
+      "sha256": "6810ad9d0e3ab2b6b13ed732407779393f310419c3fea16b914dca7a17c2e57d"
+    },
+    {
+      "path": "source/pycharm-code-typist/src/test/java/local/typist/ReferenceTrackerTest.java",
+      "bytes": 8106,
+      "sha256": "d3e1a25db60958aac591abe26f1af1424bef321ad2ec11cee10f4cda62d6bd7c"
+    },
+    {
+      "path": "source/pycharm-code-typist/test-threading.ps1",
+      "bytes": 3403,
+      "sha256": "d640869b256940e61380cdcfa7a4129462afd9873f8bfcf7d709dc8290eb9daf"
+    },
+    {
+      "path": "source/pycharm-code-typist/test.ps1",
+      "bytes": 1264,
+      "sha256": "a2f6e7189d1e33a4c538d3a73739b9d1ccc015d86a95b7b847a90d67bd04dae7"
+    },
+    {
+      "path": "source/vscode-code-typist/.gitignore",
+      "bytes": 36,
+      "sha256": "8d958bc8e7640c633fb29fcd3c300a5897257c70bd9244aa0ef7cc7c30c3478b"
+    },
+    {
+      "path": "source/vscode-code-typist/.vscodeignore",
+      "bytes": 163,
+      "sha256": "543dacc6ae5d1d3026d7ad48ad5094d62c5be46a6da155067aa72d5d8f6bd41f"
+    },
+    {
+      "path": "source/vscode-code-typist/AGENTS.md",
+      "bytes": 857,
+      "sha256": "0bc723059a07933d17f7fcdd88b8be10714bed703177420609faf0bf4933ce98"
+    },
+    {
+      "path": "source/vscode-code-typist/LICENSE",
+      "bytes": 1081,
+      "sha256": "f0e3eaeda8663a7a74998d6499fb294bbb50956cd6a40d5916793b8c3a4ecab2"
+    },
+    {
+      "path": "source/vscode-code-typist/README.md",
+      "bytes": 10647,
+      "sha256": "dad2677abe5b541fbea08f968c6204511e57d13c43256c104c1560a7ff11105b"
+    },
+    {
+      "path": "source/vscode-code-typist/VALIDATION-0.2.0.md",
+      "bytes": 3606,
+      "sha256": "f2f1c6834f3620e801adcbd0f59aa7449655656ac9f57b0c0786975ba721cfa4"
+    },
+    {
+      "path": "source/vscode-code-typist/VALIDATION-0.3.0.md",
+      "bytes": 3655,
+      "sha256": "09b6723c1ead00e80bb891c67d7daddff223144436aa006e145ed8f60f98ce90"
+    },
+    {
+      "path": "source/vscode-code-typist/VALIDATION-0.4.0.md",
+      "bytes": 1944,
+      "sha256": "3302fc99cdee29344d247d8a8717d4a2e165926c12bc5bb9951184b30cbe305e"
+    },
+    {
+      "path": "source/vscode-code-typist/VALIDATION-0.5.0.md",
+      "bytes": 2131,
+      "sha256": "0632b2c5a8ef817b8d109574ddd6d85d6a83fec674e6d1604c9b1e93e8030881"
+    },
+    {
+      "path": "source/vscode-code-typist/VALIDATION.md",
+      "bytes": 4453,
+      "sha256": "19164a1b748f703b95355d67ecc1e6bc35df2165c3f1a4022903c5a9049f178a"
+    },
+    {
+      "path": "source/vscode-code-typist/data/NOTICE.txt",
+      "bytes": 3399,
+      "sha256": "5119360bb940ea99332c921e30d8d2feb91d50f0d4b424f42139f0d5e22ddd91"
+    },
+    {
+      "path": "source/vscode-code-typist/data/pinyin.txt",
+      "bytes": 1310447,
+      "sha256": "d9365fb5ceb85d2a8a5d6c95d49f5274568c13332b5b00f870a93e2d69027a61"
+    },
+    {
+      "path": "source/vscode-code-typist/package-lock.json",
+      "bytes": 65922,
+      "sha256": "010ace51f98e1501f4a23868e142c1f2a90bd86044e37b68f010f23a44472e52"
+    },
+    {
+      "path": "source/vscode-code-typist/package.json",
+      "bytes": 27065,
+      "sha256": "7f280687041dfc67d0248fbc6a2d25a14c01d5d078b204ec0387eda021a82a50"
+    },
+    {
+      "path": "source/vscode-code-typist/scripts/keybindings.cjs",
+      "bytes": 1628,
+      "sha256": "3d5fdc5775c918cbc3bce350b54ba2eb80ef1b8cebef42dbbd69fd99dbe7973b"
+    },
+    {
+      "path": "source/vscode-code-typist/scripts/test-host.cjs",
+      "bytes": 4791,
+      "sha256": "6a2e9fbad179cc8c2d8c47e1b51c3a8199e6075c72fe1d86d829450d45ffbfb8"
+    },
+    {
+      "path": "source/vscode-code-typist/src/chinese.ts",
+      "bytes": 1502,
+      "sha256": "7084096733be1646d057bfaa590efd9a4adc9d62dce68196b1514ad94fb6b480"
+    },
+    {
+      "path": "source/vscode-code-typist/src/diagnostics.ts",
+      "bytes": 3508,
+      "sha256": "6ceba4931864aa2a8794735dd3f05251ed63cd801c5e1bb939545f9b7af5a337"
+    },
+    {
+      "path": "source/vscode-code-typist/src/extension.ts",
+      "bytes": 33481,
+      "sha256": "a6f0fd75f7ecac7a6238c005db278f2aadf9e1b038a799b899502d6aa479d2b8"
+    },
+    {
+      "path": "source/vscode-code-typist/src/storage.ts",
+      "bytes": 3150,
+      "sha256": "5cc0ddbb709067d561a1aab28686279fcd003456b38472564594814ac7c24fb0"
+    },
+    {
+      "path": "source/vscode-code-typist/src/test/cdp.ts",
+      "bytes": 1989,
+      "sha256": "78e13e569df7e92f08a28b981b1e94f885c47085783cd95fc68ffde2f272a4b5"
+    },
+    {
+      "path": "source/vscode-code-typist/src/test/chinese.test.ts",
+      "bytes": 1852,
+      "sha256": "e2e9093516af4c66803062bc3e1cbada4acc55491b4a19861cdde6b170490d3d"
+    },
+    {
+      "path": "source/vscode-code-typist/src/test/diagnostics.test.ts",
+      "bytes": 3299,
+      "sha256": "b1939bca382b32a8b8387b5c4ffc42800e3680965a9b00c9b7b924e36dd9a078"
+    },
+    {
+      "path": "source/vscode-code-typist/src/test/host.ts",
+      "bytes": 25597,
+      "sha256": "280055f26d57c0e8c1296b08bb7cee98f8d236f01ad7906974b9d80d597df1b4"
+    },
+    {
+      "path": "source/vscode-code-typist/src/test/storage.test.ts",
+      "bytes": 1936,
+      "sha256": "343da934d2493cec167cb52233fa685338130b7dae6446efe2a41cee9b8374ff"
+    },
+    {
+      "path": "source/vscode-code-typist/src/test/tracker.test.ts",
+      "bytes": 7012,
+      "sha256": "ec24622c3f16af897155299e2a31efc54e2db2fd8bcc24a13d09721e1c3c434f"
+    },
+    {
+      "path": "source/vscode-code-typist/src/tracker.ts",
+      "bytes": 10064,
+      "sha256": "60426dded4cbb4b055e6350f22fe12d27debd115ecb4559b5eafcf42f5b3549c"
+    },
+    {
+      "path": "source/vscode-code-typist/tsconfig.json",
+      "bytes": 251,
+      "sha256": "89cc1e80c7b7d3572591fd1dae2dfd239d8693fabdd3c9d711385b4cb8e9ea7b"
+    },
+    {
+      "path": "student/Code_Typist_VSCode_学生版_0.5.0.zip",
+      "bytes": 2051289,
+      "sha256": "a5ede91245e64ba02dc93d4c4d08f469fa12d3b811788528b4c6c89fc783d197"
+    },
+    {
+      "path": "student/Code_Typist_中文输入图解教程.html",
+      "bytes": 1961056,
+      "sha256": "db4a894574d9bc8b94f74769c526fccf095bf2a42e80b6e2abb1af08cfc2957a"
+    },
+    {
+      "path": "使用说明.md",
+      "bytes": 10607,
+      "sha256": "4c53d971da864100b6a265e1f0d67c2eab4939be047fe2bc2fab5609aac4c095"
+    },
+    {
+      "path": "使用说明.txt",
+      "bytes": 10607,
+      "sha256": "4c53d971da864100b6a265e1f0d67c2eab4939be047fe2bc2fab5609aac4c095"
+    },
+    {
+      "path": "更新与测试.md",
+      "bytes": 4425,
+      "sha256": "688289bf4f584a80cd6be2754239e8059fecbb52faa6f859b30bdbb6fc8512d5"
+    },
+    {
+      "path": "源码构建说明.md",
+      "bytes": 2779,
+      "sha256": "5ec6bd9134a9ca85f1e21dbccdecad82a9d2ee8e403877dec7333d3f0db3913d"
+    }
+  ]
 }

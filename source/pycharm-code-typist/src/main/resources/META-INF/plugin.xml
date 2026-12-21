@@ -2,7 +2,7 @@
   <id>local.code.typist</id>
   <name>Code Typist</name>
   <vendor>Local</vendor>
-  <version>0.7.0</version>
+  <version>0.8.0</version>
   <description>Restore missing code at the caret from a saved reference snapshot, one key press at a time. 实时跟踪文档变化，在当前光标处按键补回缺失代码，支持中文面板与原稿持久保存。</description>
   <idea-version since-build="233" until-build="261.*"/>
   <depends>com.intellij.modules.platform</depends>

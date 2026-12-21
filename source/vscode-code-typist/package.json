@@ -2,7 +2,7 @@
   "name": "code-typist",
   "displayName": "代码补全助手 Code Typist",
   "description": "保存参考原稿，在光标处按字母键逐字恢复删除的代码。",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "local-typist",
   "license": "MIT",
   "engines": {
@@ -20,11 +20,11 @@
   "main": "./out/extension.js",
   "scripts": {
     "compile": "tsc -p .",
-    "test": "npm run compile && node --test out/test/tracker.test.js out/test/storage.test.js out/test/diagnostics.test.js",
+    "test": "npm run compile && node --test out/test/tracker.test.js out/test/storage.test.js out/test/diagnostics.test.js out/test/chinese.test.js",
     "test:host": "npm run compile && node scripts/test-host.cjs",
     "test:package": "npm run compile && node scripts/test-host.cjs --installed",
     "vscode:prepublish": "npm run compile && node scripts/keybindings.cjs",
-    "package": "vsce package --allow-missing-repository --out dist/code-typist-0.4.0.vsix"
+    "package": "vsce package --allow-missing-repository --out dist/code-typist-0.5.0.vsix"
   },
   "contributes": {
     "configuration": {
@@ -34,6 +34,35 @@
           "type": "boolean",
           "default": true,
           "description": "光标处没有缺失代码时，自动跳到最近的缺失位置再补入。"
+        },
+        "codeTypist.pinyin": {
+          "type": "boolean",
+          "default": true,
+          "description": "使用拼音预览，完整后按空格确认。关闭可恢复逐字模式。"
+        },
+        "codeTypist.previewPinyin": {
+          "type": "boolean",
+          "default": true,
+          "description": "在光标处显示临时拼音，关闭后仍显示状态栏提示。"
+        },
+        "codeTypist.candidates": {
+          "type": "boolean",
+          "default": false,
+          "description": "完整拼音后显示同音词提示，空格只提交原稿首选词。"
+        },
+        "codeTypist.smartWords": {
+          "type": "boolean",
+          "default": true,
+          "description": "按词组输入，关闭后按单字输入。"
+        },
+        "codeTypist.pinyinDictionary": {
+          "type": "object",
+          "default": {},
+          "description": "自定义词库，例 {\"重庆\":\"chongqing\"}。最多16个汉字，小写无声调，ü 写 v。",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-z]{1,96}$"
+          }
         }
       }
     },
@@ -108,6 +137,10 @@
         "command": "codeTypist.openStorage",
         "title": "打开原稿存储目录",
         "category": "代码补全助手"
+      },
+      {
+        "command": "codeTypist.settings",
+        "title": "代码补全助手：中文输入设置"
       }
     ],
     "viewsContainers": {
@@ -170,507 +203,518 @@
       {
         "key": "escape",
         "command": "codeTypist.pause",
-        "when": "codeTypist.active && editorTextFocus"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused))"
       },
       {
         "key": "a",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+a",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "b",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+b",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "c",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+c",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "d",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+d",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "e",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+e",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "f",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+f",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "g",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+g",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "h",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+h",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "i",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+i",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "j",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+j",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "k",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+k",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "l",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+l",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "m",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+m",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "n",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+n",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "o",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+o",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "p",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+p",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "q",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+q",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "r",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+r",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "s",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+s",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "t",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+t",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "u",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+u",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "v",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+v",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "w",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+w",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "x",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+x",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "y",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+y",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "z",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+z",
         "command": "codeTypist.step",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "space",
-        "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "command": "codeTypist.confirm",
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+space",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
+      },
+      {
+        "key": "backspace",
+        "command": "codeTypist.back",
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly && codeTypist.composing"
+      },
+      {
+        "key": "ctrl+z",
+        "mac": "cmd+z",
+        "command": "codeTypist.cancel",
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly && codeTypist.composing"
       },
       {
         "key": "enter",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+enter",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "tab",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+tab",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "0",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+0",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "1",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+1",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "2",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+2",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "3",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+3",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "4",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+4",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "5",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+5",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "6",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+6",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "7",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+7",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "8",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+8",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "9",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+9",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "`",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+`",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "-",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+-",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "=",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+=",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "[",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+[",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "]",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+]",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "\\",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+\\",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": ";",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+;",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "'",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+'",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": ",",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+,",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": ".",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+.",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "/",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       },
       {
         "key": "shift+/",
         "command": "codeTypist.block",
-        "when": "codeTypist.active && editorTextFocus && !editorReadonly"
+        "when": "codeTypist.active && (editorTextFocus || (codeTypist.composing && editorHoverFocused)) && !editorReadonly"
       }
     ]
   },
