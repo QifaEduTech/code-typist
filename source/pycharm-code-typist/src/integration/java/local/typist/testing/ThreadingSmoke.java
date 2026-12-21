@@ -36,7 +36,7 @@ import java.util.List;
 /** Test-only starter, never included in the distributed plugin. */
 public final class ThreadingSmoke implements ApplicationStarter {
     private static final String ORIGINAL = "def sample():\n    return \"hello\"\n";
-    private static final String REFERENCE = ORIGINAL + "# unsaved reference\n";
+    private static final String REFERENCE = ORIGINAL + "# 获取 unsaved reference\n";
     private static final Path ROOT = Path.of(System.getProperty("typist.test.root"));
     private static final StringBuilder REPORT = new StringBuilder();
     private static int checks;
@@ -79,10 +79,11 @@ public final class ThreadingSmoke implements ApplicationStarter {
         }
         check(ActionManager.getInstance().getAction("local.code.typist.Restore") != null,
                 "restore action is registered from the packaged plugin");
+        REPORT.append(KeymapManager.getInstance().getActiveKeymap().getName()).append(java.util.Arrays.toString(KeymapManager.getInstance().getActiveKeymap().getShortcuts("local.code.typist.Restore"))).append("\n");
         check(java.util.Arrays.asList(KeymapManager.getInstance().getActiveKeymap()
                 .getShortcuts("local.code.typist.Restore"))
-                .contains(new KeyboardShortcut(KeyStroke.getKeyStroke("control alt SLASH"), null)),
-                "restore default shortcut is Ctrl+Alt+/");
+                .contains(new KeyboardShortcut(KeyStroke.getKeyStroke(System.getProperty("os.name").startsWith("Mac") ? "meta alt SLASH" : "control alt SLASH"), null)),
+                "restore default shortcut matches platform keymap");
         Editor editor = WriteIntentReadAction.compute((com.intellij.openapi.util.Computable<Editor>) () ->
                 FileEditorManager.getInstance(project).openTextEditor(new OpenFileDescriptor(project, file), false));
         check(editor != null, "real editor opened");
@@ -109,6 +110,20 @@ public final class ThreadingSmoke implements ApplicationStarter {
         check(REFERENCE.equals(Files.readString(snapshot)), "reference persisted immediately");
         check(call(session, "valid").equals(true), "bound editor validation");
 
+        int zh = REFERENCE.indexOf("获取");
+        WriteIntentReadAction.run((Runnable) () -> WriteCommandAction.runWriteCommandAction(project, () -> {
+            document.deleteString(zh,zh+2);
+            editor.getCaretModel().moveToOffset(zh);
+        }));
+        call(session,"toggle");
+        for(int n=0;n<4;n++) call(session,"advance");
+        call(session,"confirm");
+        check(!REFERENCE.equals(ReadAction.compute(document::getText)), "early space ignored");
+        call(session,"advance");
+        check(ReadAction.compute(document::getText).equals(REFERENCE.replace("获取","")), "preview never enters document");
+        call(session,"confirm");
+        check(REFERENCE.equals(ReadAction.compute(document::getText)), "space commits entire Chinese word");
+        call(session,"toggle");
         int offset = REFERENCE.indexOf("hello");
         WriteIntentReadAction.run((Runnable) () -> WriteCommandAction.runWriteCommandAction(project, () -> {
             document.deleteString(offset, offset + 5);
@@ -139,7 +154,7 @@ public final class ThreadingSmoke implements ApplicationStarter {
                 new Class<?>[]{boolean.class}, false);
         check(!metadata.containsKey("reference.txt") && !metadata.containsKey("last-failure-tracking.json"),
                 "metadata export excludes source and failure contents");
-        check(metadata.get("environment.json").contains("\"pluginVersion\":\"0.6.0\""),
+        check(metadata.get("environment.json").contains("\"pluginVersion\":\"0.8.0\""),
                 "export retains environment even after log rotation");
         @SuppressWarnings("unchecked")
         var full = (java.util.Map<String, String>) call(session, "diagnosticEntries",

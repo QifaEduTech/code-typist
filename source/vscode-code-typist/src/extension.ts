@@ -1,3 +1,4 @@
+import { lookup } from './chinese';
 import * as vscode from 'vscode';
 import * as path from 'node:path';
 import { hash, Plan, ReferenceTracker, withEol } from './tracker';
@@ -40,6 +41,51 @@ export class Controller implements vscode.Disposable {
   private queued = 0;
   private queue: Promise<void> = Promise.resolve();
   private pending?: Pending;
+  private readonly previewStyle = vscode.window.createTextEditorDecorationType({});
+  private readonly hint = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
+  private composing?: { plan: Plan; version: number; py: string; count: number; choices: string[] };
+
+  private showingCandidates = false;
+  private hideCandidates(): void {
+    if (!this.showingCandidates) return;
+    this.showingCandidates = false;
+    if (vscode.window.activeTextEditor === this.target) {
+      void vscode.commands.executeCommand('editor.action.hideHover').then(undefined, () => undefined);
+    }
+  }
+
+  private clearComposition(): void {
+    if (!this.composing) return;
+    this.hideCandidates();
+    this.composing = undefined;
+    this.target?.setDecorations(this.previewStyle, []);
+    this.hint.hide();
+    void vscode.commands.executeCommand('setContext','codeTypist.composing',false);
+  }
+
+  private renderComposition(): void {
+    const c = this.composing!;
+    const editor = this.target!;
+    const pos = editor.document.positionAt(c.plan.documentOffset);
+    const text = c.py.slice(0,c.count);
+    const ready = c.count === c.py.length;
+    const config = vscode.workspace.getConfiguration('codeTypist');
+    if (!ready) this.hideCandidates();
+    const contentText = config.get('previewPinyin',true) ? text : '';
+    if (ready && config.get('candidates',false) && !this.showingCandidates) {
+      this.showingCandidates = true;
+      void vscode.commands.executeCommand('editor.action.showHover',{focus:'noAutoFocus'})
+        .then(undefined, () => { this.showingCandidates = false; });
+    }
+    editor.setDecorations(this.previewStyle, contentText ? [{
+      range: new vscode.Range(pos,pos), renderOptions: {before: {contentText,
+        textDecoration: 'underline', backgroundColor: new vscode.ThemeColor('editor.wordHighlightBackground')}}
+    }] : []);
+    this.hint.text = '拼音  ' + text + (ready ? '  [空格确认]' : '');
+    this.hint.show();
+    this.message = ready ? '拼音已完整，请按空格' : '正在输入拼音';
+    this.scheduleRefresh();
+  }
   private message = '尚未导入原稿';
   private storageError = false;
   private readonly disposables: vscode.Disposable[] = [];
@@ -55,7 +101,19 @@ export class Controller implements vscode.Disposable {
       vscode: vscode.version, node: process.version, os: process.platform, workspace: hash(workspace) };
     this.log.event('session.start', this.environment);
     this.panel = new Panel(() => this.rows());
-    this.disposables.push(this.panel,
+    this.disposables.push(this.panel, this.previewStyle, this.hint,
+      vscode.languages.registerHoverProvider('*', {
+        provideHover: (doc,pos) => {
+          const c = this.composing;
+          if (!this.showingCandidates || !c || doc !== this.target?.document ||
+              doc.offsetAt(pos) !== c.plan.documentOffset) return;
+          const list = c.choices.map((w,i) => (i === 0 ? '**1. ' + w + '**' : (i+1) + '. ' + w));
+          return new vscode.Hover(new vscode.MarkdownString(list.join('　　 ')), new vscode.Range(pos,pos));
+        }
+      }),
+      vscode.workspace.onDidChangeConfiguration(e => {
+        if (this.armed && e.affectsConfiguration('codeTypist')) this.pause('设置已改变，请重新接管');
+      }),
       vscode.window.createTreeView('codeTypist.panel', { treeDataProvider: this.panel }),
       vscode.workspace.onDidChangeTextDocument(e => this.changed(e)),
       vscode.workspace.onDidOpenTextDocument(doc => this.opened(doc)),
@@ -72,7 +130,15 @@ export class Controller implements vscode.Disposable {
         if (!state.focused) this.pause('窗口失去焦点，接管已暂停');
       }),
       vscode.window.onDidChangeTextEditorSelection(event => {
-        if (event.textEditor === this.target && event.kind !== undefined) this.epoch++;
+        if (event.textEditor === this.target) {
+          const c = this.composing;
+          if (c && (event.selections.length !== 1 || !event.selections[0].isEmpty ||
+              event.textEditor.document.offsetAt(event.selections[0].active) !== c.plan.documentOffset)) {
+            this.clearComposition();
+            this.message = '光标已移动，已取消拼音';
+            this.epoch++;
+          } else if (!c && event.kind !== undefined) this.epoch++;
+        }
         if (event.textEditor === this.target) this.log.event('caret.changed', { kind: event.kind, state: this.diagnosticState() });
         this.scheduleRefresh();
       }),
@@ -89,6 +155,10 @@ export class Controller implements vscode.Disposable {
       pause: () => this.pause(),
       restore: () => this.restoreOriginal(),
       step: () => this.step(),
+      confirm: () => this.step('confirm'),
+      back: () => this.step('back'),
+      cancel: () => this.step('cancel'),
+      settings: () => { this.pause(); return vscode.commands.executeCommand('workbench.action.openSettings','@ext:local-typist.code-typist'); },
       block: () => undefined,
       preview: () => this.preview(),
       shortcuts: async () => {
@@ -121,6 +191,7 @@ export class Controller implements vscode.Disposable {
       }
     } catch (error) { this.fail(error); }
     void vscode.commands.executeCommand('setContext', 'codeTypist.active', false);
+    void vscode.commands.executeCommand('setContext','codeTypist.composing',false);
     this.refresh();
   }
 
@@ -186,7 +257,14 @@ export class Controller implements vscode.Disposable {
       const own = pending?.document === event.document && event.document.version === pending.version + 1 &&
         event.contentChanges.length === 1 && event.contentChanges[0].rangeOffset === pending.plan.documentOffset &&
         event.contentChanges[0].rangeLength === 0 && event.contentChanges[0].text === pending.plan.content;
-      if (!own) this.epoch++;
+      if (!own) {
+        this.epoch++;
+        if (this.armed && this.target?.document === event.document &&
+            (this.composing || (!event.reason && event.contentChanges.some(c => c.text.length > 0)))) {
+          this.pause('检测到外部输入，已暂停。请检查内容并切换为英文输入法');
+          vscode.window.setStatusBarMessage('代码补全助手 · ' + this.message, 5500);
+        }
+      }
       if (tracked.tracker.source !== this.source(event.document)) {
         tracked.tracker = new ReferenceTracker(this.source(event.document), event.document.getText());
         this.pause('换行格式已改变，请重新开始接管');
@@ -275,9 +353,11 @@ export class Controller implements vscode.Disposable {
     if (!editor || !this.supported(editor.document)) throw new Error('请先打开可编辑的目标代码文件');
     if (editor.selections.length !== 1 || !editor.selection.isEmpty) throw new Error('请保留一个光标，并取消文本选择');
     this.ensure(editor.document);
+    this.clearComposition();
     this.target = editor;
     this.epoch++;
     this.armed = true;
+    vscode.window.setStatusBarMessage('代码补全助手 · 请使用英文输入法，拼音输完按空格确认', 3500);
     this.log.event('takeover.started', { state: this.diagnosticState() });
     this.message = '正在接管';
     await vscode.commands.executeCommand('setContext', 'codeTypist.active', true);
@@ -286,6 +366,7 @@ export class Controller implements vscode.Disposable {
 
   pause(message = '接管已暂停'): void {
     this.log.event('takeover.paused', { reason: message, wasArmed: this.armed, epoch: this.epoch, queued: this.queued });
+    this.clearComposition();
     this.armed = false;
     this.epoch++;
     this.message = message;
@@ -338,7 +419,7 @@ export class Controller implements vscode.Disposable {
     return task;
   }
 
-  step(): Promise<void> {
+  step(key: 'letter'|'confirm'|'back'|'cancel' = 'letter'): Promise<void> {
     if (!this.armed || !this.target) return Promise.resolve();
     if (this.queued >= 64) {
       this.pause('输入过快，接管已暂停');
@@ -361,15 +442,52 @@ export class Controller implements vscode.Disposable {
       }
       const tracked = this.ensure(doc);
       const caret = doc.offsetAt(editor.selection.active);
+      const c = this.composing;
+      if (!c && key !== 'letter') return;
+      if (c && (c.version !== doc.version || c.plan.documentOffset !== caret)) {
+        this.pause('拼音位置已变化，已暂停');
+        return;
+      }
+      if (c && key !== 'confirm') {
+        if (key === 'cancel' || (key === 'back' && --c.count === 0)) {
+          this.clearComposition();
+          this.message = '已取消拼音';
+          this.scheduleRefresh();
+          return;
+        }
+        if (key === 'letter' && c.count < c.py.length) c.count++;
+        this.renderComposition();
+        return;
+      }
+      if (c && c.count < c.py.length) return;
       const jumped = this.locate(tracked.tracker, caret);
       const offset = jumped ?? caret;
-      const plan = tracked.tracker.next(offset);
+      const plan = c?.plan ?? tracked.tracker.next(offset);
+      const config = vscode.workspace.getConfiguration('codeTypist');
+      if (!c && plan && config.get('pinyin',true) && /^\p{Script=Han}/u.test(plan.content)) {
+        const match = lookup(config.get('smartWords',true) ? tracked.tracker.gap(offset) : plan.content,
+          config.get('pinyinDictionary',{}),config.get('candidates',false));
+        if (match) {
+          if (offset !== caret) {
+            const pos = doc.positionAt(offset);
+            editor.selection = new vscode.Selection(pos,pos);
+            editor.revealRange(editor.selection);
+          }
+          this.composing = {plan: {...plan,content:match.word}, version:doc.version,
+            py:match.py, count:1, choices:match.choices};
+          this.renderComposition();
+          await vscode.commands.executeCommand('setContext','codeTypist.composing',true);
+          return;
+        }
+      }
+      if (c) this.clearComposition();
       this.log.event('step.plan', { state: this.diagnosticState(), mapping: tracked.tracker.diagnostic(offset),
         jumped: offset !== caret, referenceOffset: plan?.referenceOffset, insertedLength: plan?.content.length });
       if (!plan) {
         if (tracked.tracker.uncertainAt(offset)) this.captureFailure(tracked, offset);
         this.message = tracked.tracker.uncertainAt(offset) ? '位置不确定，未写入字符' : '此处无缺失，仍在接管';
-        this.refresh();
+        if (tracked.tracker.uncertainAt(offset)) this.pause(this.message + '，接管已暂停');
+        else this.refresh();
         return;
       }
       const pending: Pending = { document: doc, plan, version: doc.version, observed: false };
@@ -399,7 +517,7 @@ export class Controller implements vscode.Disposable {
 
   /** Caret to use for the next step: keep it when it has a gap, otherwise jump to the nearest one. */
   private locate(tracker: ReferenceTracker, caret: number): number | undefined {
-    if (tracker.next(caret)) return undefined;
+    if (tracker.uncertainAt(caret) || tracker.next(caret)) return undefined;
     if (!vscode.workspace.getConfiguration('codeTypist').get<boolean>('autoJump', true)) return undefined;
     const target = tracker.nearest(caret);
     return target === undefined || target === caret ? undefined : target;
@@ -437,6 +555,7 @@ export class Controller implements vscode.Disposable {
       { label: '暂停接管', icon: 'debug-stop', command: 'codeTypist.pause' },
       { label: '恢复完整原稿', icon: 'discard', command: 'codeTypist.restore' },
       { label: '查看已保存原稿', icon: 'preview', command: 'codeTypist.preview' },
+      { label: '中文输入设置与词库', icon: 'symbol-keyword', command: 'codeTypist.settings' },
       { label: '自定义快捷键', icon: 'settings-gear', command: 'codeTypist.shortcuts' },
       { label: '打开日志目录', icon: 'output', command: 'codeTypist.openLogs' },
       { label: '导出诊断包', icon: 'export', command: 'codeTypist.exportDiagnostics' },
@@ -456,12 +575,15 @@ export class Controller implements vscode.Disposable {
     this.panel.refresh();
   }
 
+  get previewText(): string { return this.composing?.py.slice(0,this.composing.count) ?? ''; }
+
   inspect(): { armed: boolean; reference?: Reference; message: string; target?: string } {
     return { armed: this.armed, reference: this.reference, message: this.message, target: this.target?.document.uri.toString() };
   }
 
   dispose(): void {
     clearTimeout(this.refreshTimer);
+    this.clearComposition();
     this.armed = false;
     this.epoch++;
     for (const item of this.disposables) item.dispose();
@@ -470,7 +592,7 @@ export class Controller implements vscode.Disposable {
 
   private diagnosticState(): Record<string, unknown> {
     const editor = vscode.window.activeTextEditor;
-    return { armed: this.armed, epoch: this.epoch, queued: this.queued, message: this.message,
+    return { composingLength: this.composing?.count, armed: this.armed, epoch: this.epoch, queued: this.queued, message: this.message,
       target: this.target ? hash(this.target.document.uri.toString()) : undefined,
       active: editor ? hash(editor.document.uri.toString()) : undefined, version: editor?.document.version,
       length: editor?.document.getText().length, eol: editor?.document.eol,

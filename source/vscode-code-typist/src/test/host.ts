@@ -31,6 +31,11 @@ async function fill(editor: vscode.TextEditor, source: string): Promise<void> {
     assert.ok(--guard > 0, 'Restoration loop exhausted');
     const before = editor.document.getText();
     await step();
+    const ctrl = vscode.extensions.getExtension<Controller>('local-typist.code-typist')!.exports;
+    for (let n=0; ctrl.previewText && n<100; n++) {
+      await vscode.commands.executeCommand('codeTypist.confirm');
+      if (ctrl.previewText) await step();
+    }
     assert.notEqual(editor.document.getText(), before, 'No progress at caret');
   }
 }
@@ -103,7 +108,7 @@ export async function run(): Promise<void> {
       await controller.exportDiagnostics(report, false);
       let data = JSON.parse(gunzipSync(fs.readFileSync(report)).toString());
       assert.equal(data.entries.reference, undefined);
-      assert.equal(data.entries.environment.pluginVersion, '0.3.0');
+      assert.equal(data.entries.environment.pluginVersion, extension.packageJSON.version);
       assert.ok(!JSON.stringify(data).includes('abcdef-secret'), 'Metadata export excludes source');
       assert.ok(Object.values(data.logs).some(s => String(s).includes('left_anchor_unknown')));
       await controller.restoreOriginal();
@@ -275,6 +280,114 @@ export async function run(): Promise<void> {
       assert.equal(controller.store.loadReference()?.text, '0123456789');
     });
 
+    await check('Chinese preview, real keys, early space, save, backspace, confirmation and undo', async () => {
+      const editor = await document('# 获取土壤');
+      await remove(editor,2,6);
+      await start();
+      const cdp = await Cdp.connect(process.env.CODE_TYPIST_TEST_CDP!);
+      try {
+        await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
+        await cdp.send('Page.bringToFront'); await delay(250);
+        const x = async () => { await cdp.key('x','KeyX',88,0,'x'); await delay(90); };
+        const space = async () => { await cdp.key(' ','Space',32,0,' '); await delay(90); };
+        await x(); await x(); await space();
+        assert.equal(controller.previewText,'hu');
+        await cdp.key('Backspace','Backspace',8); await delay(150);
+        assert.equal(controller.previewText,'h');
+        for(let i=0;i<6;i++) await x();
+        assert.equal(controller.previewText,'huoqu');
+        assert.equal(editor.document.getText(),'# ');
+        await editor.document.save();
+        assert.equal(fs.readFileSync(file,'utf8'),'# ');
+        const shot = await cdp.send('Page.captureScreenshot',{format:'png'});
+        fs.writeFileSync(path.join(workspace,'preview.png'),Buffer.from(shot.data,'base64'));
+        await space(); await space();
+        assert.equal(editor.document.getText(),'# 获取');
+        await vscode.commands.executeCommand('undo'); await delay();
+        assert.equal(editor.document.getText(),'# ');
+        await x(); await cdp.key('Escape','Escape',27); await delay();
+        assert.equal(controller.previewText,'');
+        assert.equal(controller.inspect().armed,false);
+      } finally { cdp.dispose(); }
+    });
+    await check('unexpected input pauses and uncertain caret cannot jump to second gap', async () => {
+      const ed=await document('A中文B测试C');
+      await remove(ed,4,6); await remove(ed,1,3); await start(); await step();
+      await ed.edit(e=>e.insert(ed.selection.active,'你')); await delay();
+      assert.equal(controller.inspect().armed,false);
+      assert.equal(controller.previewText,'');
+      await caret(ed,2); await start(); await step();
+      assert.equal(ed.document.getText(),'A你BC');
+      assert.equal(controller.inspect().armed,false);
+    });
+    await check('mixed text, queued keys and partial deletion',async()=>{
+      const src='通过MQTT协议获取传感器数据，当前温度为：25℃';
+      const ed=await document(src); await remove(ed,0,src.length); await start();
+      await Promise.all([...Array.from('tongguo',()=>controller.step()),controller.step('confirm'),controller.step('confirm')]);
+      assert.equal(ed.document.getText(),'通过');
+      await fill(ed,src);
+      await remove(ed,1,2); await fill(ed,src);
+    });
+    await check('candidate popup keeps keyboard focus and IME composition pauses takeover', async () => {
+      const cfg=vscode.workspace.getConfiguration('codeTypist');
+      await cfg.update('candidates',true,vscode.ConfigurationTarget.Global);
+      const cdp=await Cdp.connect(process.env.CODE_TYPIST_TEST_CDP!);
+      try {
+        await delay(300);
+        const ed=await document('# 湿度中文');
+        await remove(ed,2,6); await start();
+        await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
+        await cdp.send('Page.bringToFront'); await delay(250);
+        for(const _ of 'shidu') await step();
+        await delay(550);
+        const dom=await cdp.send('Runtime.evaluate',{expression:'document.body.innerText',returnByValue:true});
+        assert.ok(dom.result.value.includes('适度'),'candidate popup visible');
+        await cdp.key(' ','Space',32,0,' '); await delay(250);
+        assert.equal(ed.document.getText(),'# 湿度');
+        await cdp.key('x','KeyX',88,0,'x'); await delay(150);
+        assert.equal(controller.previewText,'z','editor receives next key after closing popup');
+        await cdp.key('z','KeyZ',90,process.platform==='darwin'?4:2); await delay(150);
+        assert.equal(controller.previewText,'');
+        assert.equal(ed.document.getText(),'# 湿度');
+        await cdp.send('Input.imeSetComposition',{text:'ni',selectionStart:2,selectionEnd:2});
+        await delay(150);
+        await cdp.send('Input.insertText',{text:'你'}); await delay(150);
+        assert.equal(controller.inspect().armed,false);
+        assert.equal(ed.document.getText(),'# 湿度你');
+        await controller.restoreOriginal();
+        assert.equal(ed.document.getText(),'# 湿度中文');
+      } finally { cdp.dispose(); await cfg.update('candidates',undefined,vscode.ConfigurationTarget.Global); }
+    });
+    await check('custom pronunciation, caret movement, restore, legacy mode and file switching',async()=>{
+      const cfg=vscode.workspace.getConfiguration('codeTypist');
+      const set=async(k:string,v:unknown)=>{
+        await cfg.update(k,v,vscode.ConfigurationTarget.Global);
+        await delay(180);
+      };
+      try {
+        await set('pinyinDictionary',{'重庆':'cq'});
+        const ed=await document('A重庆B');
+        await remove(ed,1,3); await start(); await step(); await step();
+        assert.equal(controller.previewText,'cq');
+        await caret(ed,0); assert.equal(controller.previewText,'');
+        await step(); await step(); await controller.step('confirm');
+        assert.equal(ed.document.getText(),'A重庆B');
+        await remove(ed,1,3); await step(); await controller.restoreOriginal();
+        assert.equal(controller.previewText,'');
+        assert.equal(ed.document.getText(),'A重庆B');
+        await set('pinyin',false);
+        await remove(ed,1,3); await start(); await step();
+        assert.equal(ed.document.getText(),'A重B');
+        await set('pinyin',true); await start(); await step();
+        assert.ok(controller.previewText);
+        await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({content:'other'}));
+        await delay();
+        assert.equal(controller.previewText,'');
+        assert.equal(controller.inspect().armed,false);
+      } finally {
+        await set('pinyin',undefined); await set('pinyinDictionary',undefined);
+      }
+    });
     await check('real renderer keyboard events honor start, letters, blocking, pause and panel shortcuts', async () => {
       const cdp = await Cdp.connect(process.env.CODE_TYPIST_TEST_CDP!);
       try {
@@ -317,7 +430,7 @@ export async function run(): Promise<void> {
         await delay(300);
         assert.equal(editor.document.getText(), 'abcdef', 'Ctrl+Alt+/ restores the full reference');
         assert.equal(controller.inspect().armed, false, 'Restore leaves takeover paused');
-        await cdp.key('z', 'KeyZ', 90, 2);
+        await cdp.key('z', 'KeyZ', 90, process.platform === 'darwin' ? 4 : 2);
         await delay(200);
         assert.equal(editor.document.getText(), 'abcf', 'Ctrl+Z undoes only the whole restore');
         const beforePanel = await cdp.send('Runtime.evaluate', { expression: 'document.body.innerText', returnByValue: true });

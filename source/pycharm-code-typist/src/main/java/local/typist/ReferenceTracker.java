@@ -126,6 +126,13 @@ final class ReferenceTracker {
         return -1;
     }
 
+    synchronized String gap(int caret) {
+        Plan p = next(caret);
+        if (p == null) return "";
+        int stop = caret == origins.length ? source.length() : origins[caret];
+        return source.substring(p.referenceOffset(), Math.min(stop, p.referenceOffset()+32));
+    }
+
     synchronized boolean uncertainAt(int caret) {
         return caret < 0 || caret > origins.length
                 || caret > 0 && origins[caret - 1] < 0
@@ -176,7 +183,10 @@ final class ReferenceTracker {
         Edit redo = future.peek();
         if (planned != null) {
             Plan actual = next(offset);
-            if (!planned.equals(actual) || !removed.isEmpty() || !inserted.equals(planned.content())) {
+            boolean word = actual != null && planned.documentOffset() == offset &&
+                    planned.referenceOffset() == actual.referenceOffset() &&
+                    inserted.matches("\\p{IsHan}{1,16}") && gap(offset).startsWith(inserted);
+            if ((!planned.equals(actual) && !word) || !removed.isEmpty() || !inserted.equals(planned.content())) {
                 throw new IllegalStateException("Insertion plan is stale");
             }
             added = sequence(planned.referenceOffset(), inserted.length());

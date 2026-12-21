@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const net = require('node:net');
 const root = path.resolve(__dirname, '..');
-const work = path.join(root, 'test-work', `host-${Date.now()}`);
+const work = path.join(fs.mkdtempSync(path.join(process.platform === 'darwin' ? '/tmp' : require('os').tmpdir(),'ct-')), `host-${Date.now()}`);
 const workspace = path.join(work, 'workspace');
 const userData = path.join(work, 'user-data');
 const extensions = path.join(work, 'extensions');
@@ -22,7 +22,7 @@ fs.writeFileSync(path.join(userData, 'User', 'settings.json'), JSON.stringify({
   'git.openRepositoryInParentFolders': 'never',
   'workbench.secondarySideBar.defaultVisibility': 'hidden'
 }));
-const executable = process.env.CODE_TYPIST_VSCODE || 'D:\\app\\IDEA\\Microsoft VS Code\\Code.exe';
+const executable = process.env.CODE_TYPIST_VSCODE || (process.platform === 'darwin' ? '/Applications/Visual Studio Code.app/Contents/MacOS/Code' : undefined) || 'D:\\app\\IDEA\\Microsoft VS Code\\Code.exe';
 const installed = process.argv.includes('--installed');
 const harness = path.join(work, 'harness');
 if (installed) {
@@ -33,9 +33,9 @@ if (installed) {
 }
 async function installPackage() {
   const home = path.dirname(executable);
-  const candidates = [home, ...fs.readdirSync(home, { withFileTypes: true })
+  const candidates = [path.dirname(home), home, ...fs.readdirSync(home, { withFileTypes: true })
     .filter(entry => entry.isDirectory()).map(entry => path.join(home, entry.name))];
-  const cli = candidates.map(dir => path.join(dir, 'resources', 'app', 'out', 'cli.js')).find(file => fs.existsSync(file));
+  const cli = candidates.map(dir => path.join(dir, process.platform === 'darwin' ? 'Resources' : 'resources', 'app', 'out', 'cli.js')).find(file => fs.existsSync(file));
   if (!cli) throw new Error('Cannot locate the installed VS Code CLI');
   await new Promise((resolve, reject) => {
     const child = spawn(executable, [
@@ -75,7 +75,8 @@ async function run(phase) {
     const child = spawn(executable, args, { env, windowsHide: true, stdio: 'inherit' });
     const timer = setTimeout(() => {
       // Only this isolated test host is terminated on timeout.
-      spawn('taskkill', ['/pid', String(child.pid), '/t', '/f'], { windowsHide: true });
+      if (process.platform !== 'win32') child.kill();
+      else spawn('taskkill', ['/pid', String(child.pid), '/t', '/f'], { windowsHide: true });
       reject(new Error(`Test phase ${phase} timed out; artifacts: ${work}`));
     }, 180_000);
     child.on('error', error => { clearTimeout(timer); reject(error); });
